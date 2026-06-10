@@ -1,238 +1,227 @@
-# LinkedIn Jobs Skill for OpenClaw
+# Intern Scrapper
 
-Search and monitor LinkedIn job listings with powerful filters, city-based searches, and smart deduplication.
+Daily LinkedIn internship scraper for fresher engineering roles. It searches configured internship profiles, filters noisy results, deduplicates jobs, screens companies with an Anthropic-compatible AI endpoint, and sends grouped Telegram alerts.
 
-## Features
+## What It Does
 
-- **City-based search**: 100+ tech hubs worldwide with precise geo IDs
-- **Hourly monitoring**: Set up cron jobs to track new listings
-- **Smart deduplication**: Only see truly new jobs
-- **Detailed notifications**: Tech stack, experience requirements, role summary
-- **Fully configurable**: Customize defaults, scraper behavior, and more
+- Scrapes LinkedIn public job search results without requiring LinkedIn login.
+- Runs daily at 5:00 AM IST on a VPS with a systemd timer.
+- Searches software, backend, full-stack, AI, ML, data, cloud, GenAI, web, and India-focused internship profiles.
+- Filters out non-internship and non-tech roles such as marketing, sales, HR, content, and support.
+- Stores delivered jobs in `all_internships.json` so the same job is not sent again.
+- Tracks seen LinkedIn job IDs in `seen_jobs.json` with 30-day pruning.
+- Uses AI verification to group results as trusted, unknown, or suspicious.
+- Sends Telegram messages in batches with direct apply links.
 
-## Installation
+## Repository Layout
 
-```bash
-clawhub install linkedin-jobs
-```
-
-Or manually:
-```bash
-cd ~/.openclaw/workspace/skills
-git clone https://github.com/YOUR_USERNAME/linkedin-jobs.git
-cd linkedin-jobs
-pip install -r requirements.txt
-```
-
-## Quick Start
-
-Just tell your OpenClaw agent:
-
-```
-"Search LinkedIn for AI Engineer jobs in Bengaluru"
-"Monitor Python Developer jobs in San Francisco every hour"
-"Add ML Engineer positions in Berlin to my job searches"
-"Search for AI Engineer, ML Engineer, Data Scientist jobs in Noida"
-"Show my job searches"
-"Check for new jobs now"
-```
-
-### Multiple Job Titles
-
-You can search for multiple roles at once using comma-separated keywords:
-
-```
-"Add AI Engineer, ML Engineer, RAG Engineer, Data Scientist to my Bengaluru job searches"
-```
-
-This creates separate profiles for each role with the same location and filters, and automatically deduplicates results across all of them.
-
-## Configuration
-
-Copy `config.example.json` to `config.json` to customize:
-
-```bash
-cp config.example.json config.json
-```
-
-### Default Filters
-
-```json
-{
-  "defaults": {
-    "experience": "2",        // Entry level
-    "remote": "1,3",          // On-site + Hybrid
-    "date_posted": "r86400",  // Last 24 hours
-    "max_pages": 2            // ~50 jobs per search
-  }
-}
-```
-
-### Filter Codes Reference
-
-**Experience Levels:**
-| Code | Level |
-|------|-------|
-| 1 | Internship |
-| 2 | Entry level |
-| 3 | Associate |
-| 4 | Mid-Senior level |
-| 5 | Director |
-| 6 | Executive |
-
-**Remote Options:**
-| Code | Type |
-|------|------|
-| 1 | On-site |
-| 2 | Remote |
-| 3 | Hybrid |
-
-**Date Posted:**
-| Code | Period |
-|------|--------|
-| r86400 | Last 24 hours |
-| r604800 | Last week |
-| r2592000 | Last month |
-
-## Supported Cities
-
-### India
-Bengaluru, Noida, Hyderabad, Mumbai, Delhi NCR, Pune, Chennai, Gurugram, Kolkata, Ahmedabad, Jaipur, Chandigarh, Kochi, Coimbatore, Indore, Lucknow, and more.
-
-### USA
-San Francisco, New York, Seattle, Austin, Boston, Los Angeles, Chicago, Denver, San Diego, Washington DC, Atlanta, Dallas, Houston, Phoenix, Miami, Portland, and more.
-
-### UK
-London, Manchester, Edinburgh, Cambridge, Oxford, Bristol, Birmingham, Leeds, Glasgow, Belfast.
-
-### Europe
-Berlin, Amsterdam, Dublin, Paris, Munich, Zurich, Stockholm, Barcelona, Madrid, Milan, Vienna, Prague, Warsaw, Brussels, Copenhagen, and more.
-
-### Asia Pacific
-Singapore, Sydney, Melbourne, Tokyo, Hong Kong, Seoul, Taipei, Kuala Lumpur, Jakarta, Bangkok, Shanghai, Beijing, and more.
-
-### Canada
-Toronto, Vancouver, Montreal, Ottawa, Calgary, Waterloo.
-
-### Middle East
-Dubai, Abu Dhabi, Riyadh, Tel Aviv, Doha.
-
-### Latin America
-Sao Paulo, Mexico City, Buenos Aires, Bogota, Santiago.
-
-### Africa
-Johannesburg, Cape Town, Lagos, Nairobi, Cairo.
-
-## Adding Custom Cities
-
-Edit `config.json` and add your city's geo ID:
-
-```json
-{
-  "custom_geo_ids": {
-    "my city": "123456789"
-  }
-}
-```
-
-**How to find a geo ID:**
-1. Go to [linkedin.com/jobs](https://linkedin.com/jobs)
-2. Search for jobs in your city
-3. Look at the URL for `geoId=XXXXXX`
-4. Add that number to your config
-
-## Cron Setup (Optional)
-
-Once you've configured your search profiles, ask your OpenClaw agent to set up automated monitoring:
-
-- "Run my LinkedIn job searches every hour"
-- "Check for new jobs every 30 minutes"  
-- "Set up daily job monitoring at 9 AM"
-
-The agent will configure the appropriate cron schedule based on your preference.
-
-## Commands
-
-| Command | Description |
-|---------|-------------|
-| `python linkedin_scraper.py --keywords "..." --location "..."` | One-time search |
-| `python linkedin_cron.py add --keywords "..." --location "..."` | Add search profile |
-| `python linkedin_cron.py add --keywords "A, B, C" --location "..."` | Add multiple profiles at once |
-| `python linkedin_cron.py list` | List all profiles |
-| `python linkedin_cron.py run` | Run all enabled profiles |
-| `python linkedin_cron.py run --profile <id>` | Run specific profile |
-| `python linkedin_cron.py enable --profile <id>` | Enable profile |
-| `python linkedin_cron.py disable --profile <id>` | Disable profile |
-| `python linkedin_cron.py remove --profile <id>` | Remove profile |
-| `python linkedin_cron.py clear-history` | Clear seen jobs |
-| `python linkedin_cron.py stats` | View statistics |
-
-## Example Notification
-
-```
-Found 3 new jobs for "AI Engineer":
-
-━━━ Bengaluru, India ━━━
-
-1. AI Engineer @ Google
-   📍 Bengaluru, Karnataka (Hybrid)
-   💼 Full-time | Entry level
-   🕐 Posted 2 hours ago
-   
-   📋 Requirements:
-   • Experience: 0-2 years
-   • Tech Stack: Python, TensorFlow, PyTorch, GCP
-   • Role: Build ML models for search ranking
-   
-   🔗 linkedin.com/jobs/view/123456
-
-━━━ San Francisco, USA ━━━
-
-2. ML Platform Engineer @ Stripe
-   📍 San Francisco, CA (Remote)
-   💼 Full-time | Entry level
-   🕐 Posted 4 hours ago
-   
-   📋 Requirements:
-   • Experience: 1+ years Python
-   • Tech Stack: Python, Kubernetes, AWS, Spark
-   • Role: Scale ML infrastructure
-   
-   🔗 linkedin.com/jobs/view/789012
-```
-
-## Files
-
-| File | Description |
-|------|-------------|
-| `SKILL.md` | Skill definition for OpenClaw |
-| `linkedin_scraper.py` | Core scraper with CLI |
-| `linkedin_cron.py` | Cron runner with deduplication |
-| `geo_ids.json` | 100+ city geo IDs |
-| `config.example.json` | Configuration template |
-| `search_profiles.json` | Your saved searches (auto-created) |
-| `seen_jobs.json` | Seen job tracker (auto-created) |
+| File | Purpose |
+| --- | --- |
+| `linkedin_scraper.py` | LinkedIn public job scraper and detail parser |
+| `linkedin_cron.py` | Runs all search profiles, deduplicates, and updates seen jobs |
+| `telegram_notify.py` | Main scheduled entrypoint that sends Telegram alerts |
+| `ai_verify.py` | AI-based company legitimacy screening |
+| `search_profiles.json` | Enabled internship search profiles |
+| `geo_ids.json` | LinkedIn geo IDs for supported locations |
+| `deploy.sh` | VPS deployment script |
+| `internship-scraper.service` | systemd oneshot service |
+| `internship-scraper.timer` | daily 5:00 AM IST timer |
+| `config.example.json` | Optional scraper defaults template |
+| `requirements.txt` | Python dependencies |
 
 ## Requirements
 
 - Python 3.9+
-- requests
-- beautifulsoup4
+- Linux VPS with systemd for deployment
+- Telegram bot token and chat ID
+- Optional AI verification endpoint compatible with Anthropic Messages API
 
-## License
+Install dependencies locally:
 
-MIT License - see [LICENSE](LICENSE)
+```bash
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
 
-## Contributing
+On Windows PowerShell:
 
-1. Fork the repository
-2. Add your improvements
-3. Submit a pull request
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
+```
 
-### Adding New Cities
+## Configuration
 
-PRs welcome for adding geo IDs to `geo_ids.json`!
+Create `telegram.json` locally or on the VPS. This file is ignored by git because it contains secrets.
+
+```json
+{
+  "bot_token": "123456:ABC...",
+  "chat_id": "123456789",
+  "max_jobs_per_message": 5,
+  "max_jobs_per_run": 30,
+  "send_heartbeat_on_empty": true,
+  "title_must_contain": ["intern"],
+  "ai_verify": {
+    "enabled": true,
+    "base_url": "http://your-api-host:3000",
+    "api_key": "your-api-key",
+    "model": "gpt-5.5",
+    "timeout": 120
+  }
+}
+```
+
+You can also put Telegram credentials in `/opt/internship-scraper/telegram.env`:
+
+```env
+TELEGRAM_BOT_TOKEN=123456:ABC...
+TELEGRAM_CHAT_ID=123456789
+```
+
+`telegram.json` is still useful for non-secret settings like `max_jobs_per_run`, title filters, and AI verification.
+
+## Search Profiles
+
+Profiles live in `search_profiles.json`. Each profile controls keywords, location, LinkedIn filters, and page count.
+
+Important LinkedIn filter codes:
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| `experience` | `1,2` | Internship and entry-level |
+| `remote` | `2` | Remote |
+| `job_type` | `I` | Internship |
+| `date_posted` | `r86400` | Last 24 hours |
+| `max_pages` | `3` | Up to roughly 75 results |
+
+List profiles:
+
+```bash
+python linkedin_cron.py list
+```
+
+Run all enabled profiles:
+
+```bash
+python linkedin_cron.py run
+```
+
+Run one profile:
+
+```bash
+python linkedin_cron.py run --profile swe-intern-remote
+```
+
+## Local Test
+
+Compile check:
+
+```bash
+python -m py_compile ai_verify.py linkedin_scraper.py linkedin_cron.py telegram_notify.py
+```
+
+Run the notifier manually:
+
+```bash
+python telegram_notify.py
+```
+
+This can send real Telegram messages, so use it intentionally.
+
+## VPS Deployment
+
+Copy the project to your VPS, then run:
+
+```bash
+sudo bash deploy.sh
+```
+
+The deploy script:
+
+- Installs the app to `/opt/internship-scraper`.
+- Creates an unprivileged `scraper` user.
+- Creates or reuses `/opt/internship-scraper/.venv`.
+- Installs Python requirements.
+- Installs the systemd service and timer.
+- Enables the daily timer.
+- Preserves server-side `seen_jobs.json` and `all_internships.json` on redeploy.
+
+Check timer:
+
+```bash
+systemctl list-timers internship-scraper.timer
+systemctl status internship-scraper.timer
+```
+
+Run immediately:
+
+```bash
+sudo systemctl start internship-scraper.service
+```
+
+View logs:
+
+```bash
+journalctl -u internship-scraper.service -n 100 --no-pager
+journalctl -u internship-scraper.service -f
+```
+
+## Schedule
+
+The timer runs daily at:
+
+```text
+23:30 UTC
+5:00 AM IST
+```
+
+`RandomizedDelaySec=120` allows systemd to delay the run by up to 2 minutes.
+
+## Deduplication
+
+Two files handle deduplication and history:
+
+- `seen_jobs.json`: LinkedIn job IDs seen recently, pruned after 30 days.
+- `all_internships.json`: jobs actually delivered to Telegram.
+
+The notifier caps messages with `max_jobs_per_run`. Jobs beyond the cap are not archived, so they can resurface on later runs.
+
+## Telegram Output
+
+Jobs are grouped by AI verdict:
+
+- Verified Companies
+- Unverified Companies
+- Suspicious Companies
+
+Each message includes:
+
+- Title and company
+- Location
+- Employment type and level
+- Posted date
+- Detected tech stack
+- Direct apply link
+- AI warning reason when suspicious
+
+## Secrets And State
+
+The following files are intentionally ignored:
+
+```text
+telegram.json
+telegram.env
+config.json
+seen_jobs.json
+all_internships.json
+*.log
+.venv/
+__pycache__/
+```
+
+Do not commit real bot tokens, chat IDs, or API keys.
 
 ## Disclaimer
 
-This skill uses LinkedIn's public job search endpoint. Use responsibly and respect LinkedIn's terms of service. The default rate limiting (1.5-3.5s delays) helps avoid issues.
+This project uses LinkedIn public job pages and should be run responsibly with conservative rate limits. LinkedIn can change markup, rate-limit requests, or block server IPs at any time.
