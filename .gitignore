@@ -1,0 +1,14 @@
+# Secrets
+telegram.json
+telegram.env
+config.json
+
+# Runtime state
+seen_jobs.json
+all_internships.json
+*.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/

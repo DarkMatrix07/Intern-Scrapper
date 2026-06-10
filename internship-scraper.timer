@@ -1,0 +1,11 @@
+[Unit]
+Description=Run remote internship scraper daily at 5:00 AM IST
+
+[Timer]
+OnCalendar=*-*-* 23:30:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+Unit=internship-scraper.service
+
+[Install]
+WantedBy=timers.target

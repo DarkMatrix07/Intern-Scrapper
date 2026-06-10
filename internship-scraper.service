@@ -1,0 +1,16 @@
+[Unit]
+Description=Daily remote internship scraper
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=scraper
+Group=scraper
+WorkingDirectory=/opt/internship-scraper
+Environment=PYTHONIOENCODING=utf-8
+# Optional: put TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID here instead of telegram.json
+EnvironmentFile=-/opt/internship-scraper/telegram.env
+ExecStart=/opt/internship-scraper/.venv/bin/python /opt/internship-scraper/telegram_notify.py
+TimeoutStartSec=3900
+Nice=10
